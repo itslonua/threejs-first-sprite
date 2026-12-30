@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кот и ёлка · Three.js</title>
+<style>
+body{margin:0;background:#101627;color:#fff;font:18px system-ui;display:grid;place-items:center;min-height:100vh}
+main{width:min(92vw,960px);text-align:center}
+canvas{display:block;width:100%;border-radius:24px}
+</style>
+<main><h1>Кот и ёлка</h1><div id="stage"></div><p>Двигайте кота стрелками. Подойдите к ёлке, чтобы зажечь гирлянду.</p></main>
+<script type="module">
+import * as THREE from '../three.module.js';
+
+const catPixels = [
+  '................',
+  '..O..........O..',
+  '..OO........OO..',
+  '..OPOOOOOOOOPO..',
+  '..OPPOOOOOOPPO..',
+  '..OOOOOOOOOOOO..',
+  '.OOOOOOOOOOOOOO.',
+  '.OOOBOOOOOOBOOO.',
+  '.OOOBOOOOOOBOOO.',
+  '.OOOOWWPPWWOOOO.',
+  '..OOWWWBBWWWOO..',
+  '...OOWWWWWWOO...',
+  '....OOOOOOOO....',
+  '.....OOWWOO.....',
+  '.....OO..OO.....',
+  '................'
+];
+const catColors = { O:'#ffad51', P:'#ff736c', B:'#222035', W:'#fff4da' };
+const treePixels = [
+  '.......YY.......',
+  '......YYYY......',
+  '.......YY.......',
+  '.......LG.......',
+  '......LLGG......',
+  '.....LLGGDG.....',
+  '....LGGGRGGD....',
+  '......LGGD......',
+  '.....LGLGGD.....',
+  '....LGBGGGGD....',
+  '...LGGGGGYGGD...',
+  '.....LGGGGD.....',
+  '....LGYGGGGD....',
+  '...LGGGGRGGGD...',
+  '..LLGGGGGGBGGD..',
+  '.......TT.......'
+];
+const treeColors = {
+  L:'#65db9f', G:'#209966', D:'#126452', T:'#b16a42',
+  Y:'#ffda61', R:'#ff635e', B:'#62d6ff'
+};
+
+function sprite(rows, palette) {
+  const image = document.createElement('canvas');
+  image.width = image.height = 16;
+  const ctx = image.getContext('2d');
+  const texture = new THREE.CanvasTexture(image);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = texture.minFilter = THREE.NearestFilter;
+  function draw(lit) {
+    rows.forEach((row, y) => {
+      for (const [x, cell] of [...row].entries()) {
+        if (cell === '.') continue;
+        const bulb = cell === 'R' || cell === 'B';
+        ctx.fillStyle = bulb && !lit ? palette.G : palette[cell];
+        ctx.fillRect(x, y, 1, 1);
+      }
+    });
+    texture.needsUpdate = true;
+  }
+  const object = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: texture, transparent: true
+  }));
+  return { object, draw };
+}
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#253653');
+const camera = new THREE.OrthographicCamera(-4, 4, 2, -2, 0.1, 10);
+camera.position.z = 3;
+const renderer = new THREE.WebGLRenderer();
+renderer.setSize(960, 480);
+document.querySelector('#stage').append(renderer.domElement);
+
+const cat = sprite(catPixels, catColors);
+const tree = sprite(treePixels, treeColors);
+cat.object.position.set(-2.5, 0, 0);
+tree.object.position.set(2, 0, 0);
+cat.object.scale.set(1, 1, 1);
+tree.object.scale.set(2, 2, 1);
+cat.draw(true);
+tree.draw(false);
+scene.add(cat.object, tree.object);
+
+const keys = new Set();
+window.addEventListener('keydown', event => {
+  if (!event.key.startsWith('Arrow')) return;
+  event.preventDefault();
+  keys.add(event.key);
+});
+window.addEventListener('keyup', event => keys.delete(event.key));
+window.addEventListener('blur', () => keys.clear());
+
+const direction = new THREE.Vector2();
+const clock = new THREE.Clock();
+let lit = false;
+function update() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  direction.set(
+    Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft')),
+    Number(keys.has('ArrowUp')) - Number(keys.has('ArrowDown'))
+  );
+  direction.normalize().multiplyScalar(2.5 * dt);
+  const pos = cat.object.position;
+  pos.x = THREE.MathUtils.clamp(pos.x + direction.x, -3.5, 3.5);
+  pos.y = THREE.MathUtils.clamp(pos.y + direction.y, -1.5, 1.5);
+  const near = pos.distanceTo(tree.object.position) < 1.25;
+  if (near !== lit) {
+    lit = near;
+    tree.draw(lit);
+  }
+  renderer.render(scene, camera);
+}
+renderer.setAnimationLoop(update);
+</script>
+</html>
