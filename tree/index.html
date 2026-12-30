@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Новогодняя ёлка · Three.js</title>
+<style>
+body{margin:0;background:#101627;color:white;font:18px system-ui;display:grid;place-items:center;min-height:100vh}
+main{width:min(84vw,620px);text-align:center}
+canvas{display:block;width:100%;border-radius:24px;cursor:pointer}
+</style>
+<main><h1>Новогодняя ёлка</h1><div id="stage"></div><p>Three.js · Урок 02 · Нажмите на ёлку</p></main>
+<script type="module">
+import * as THREE from '../three.module.js';
+
+const pixels = [
+  '.......YY.......',
+  '......YYYY......',
+  '.......YY.......',
+  '.......LG.......',
+  '......LLGG......',
+  '.....LLGGDG.....',
+  '....LGGGRGGD....',
+  '......LGGD......',
+  '.....LGLGGD.....',
+  '....LGBGGGGD....',
+  '...LGGGGGYGGD...',
+  '.....LGGGGD.....',
+  '....LGYGGGGD....',
+  '...LGGGGRGGGD...',
+  '..LLGGGGGGBGGD..',
+  '.......TT.......',
+];
+
+const colors = {
+  L: '#65db9f',
+  G: '#209966',
+  D: '#126452',
+  T: '#b16a42',
+  Y: '#ffda61',
+  R: '#ff635e',
+  B: '#62d6ff'
+};
+
+const image = document.createElement('canvas');
+image.width = image.height = 16;
+const ctx = image.getContext('2d');
+
+function draw(lit) {
+  pixels.forEach((row, y) => {
+    for (const [x, cell] of [...row].entries()) {
+      if (cell === '.') continue;
+      const bulb = cell === 'R' || cell === 'B';
+      ctx.fillStyle = bulb && !lit ? colors.G : colors[cell];
+      ctx.fillRect(x, y, 1, 1);
+    }
+  });
+}
+
+draw(true);
+
+const texture = new THREE.CanvasTexture(image);
+texture.colorSpace = THREE.SRGBColorSpace;
+texture.magFilter = THREE.NearestFilter;
+texture.minFilter = THREE.NearestFilter;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#253653');
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+camera.position.z = 3;
+
+const material = new THREE.SpriteMaterial({
+  map: texture,
+  transparent: true
+});
+const tree = new THREE.Sprite(material);
+tree.scale.set(1.5, 1.5, 1);
+scene.add(tree);
+
+const renderer = new THREE.WebGLRenderer();
+renderer.setSize(640, 640);
+document.querySelector('#stage').append(renderer.domElement);
+renderer.render(scene, camera);
+
+let lit = true;
+renderer.domElement.addEventListener('click', () => {
+  lit = !lit;
+  draw(lit);
+  texture.needsUpdate = true;
+  renderer.render(scene, camera);
+});
+</script>
+</html>
